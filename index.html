@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>光剑斩年兽 2026 - 音频版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; overflow: hidden; touch-action: none; user-select: none; }
+        
+        body {
+            background: #000;
+            font-family: 'Microsoft YaHei', sans-serif;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+        }
+        
+        .rotate-hint {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #0ff;
+            text-align: center;
+            font-size: 24px;
+        }
+        .rotate-hint.show { display: flex; }
+        .rotate-icon { font-size: 80px; animation: rotate 2s infinite; margin-bottom: 20px; }
+        @keyframes rotate { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }
+        
+        #gameContainer {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(ellipse at center, #1a0033 0%, #000000 100%);
+        }
+        
+        canvas { display: block; width: 100%; height: 100%; }
+        
+        .ui-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        .score-board {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(0,255,255,0.8);
+        }
+        
+        .score-main {
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(to bottom, #fff, #0ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .combo-display {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 32px;
+            color: #ffd700;
+            font-weight: bold;
+            opacity: 0;
+            transition: transform 0.1s;
+            text-shadow: 0 0 30px rgba(255,215,0,0.8);
+        }
+        
+        .combo-display.show {
+            opacity: 1;
+            animation: comboPulse 0.3s ease-out;
+        }
+        
+        @keyframes comboPulse {
+            0% { transform: translateX(-50%) scale(0.5); }
+            50% { transform: translateX(-50%) scale(1.3); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
+        
+        .lives {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 30px;
+            color: #ff0044;
+            text-shadow: 0 0 20px rgba(255,0,68,0.8);
+        }
+        
+        .energy-bar {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .energy-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff00ff, #00ffff);
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.3s;
+            box-shadow: 0 0 20px rgba(0,255,255,0.5);
+        }
+        
+        .skill-hint {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.6);
+            font-size: 14px;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        
+        .modal.hidden { display: none; }
+        
+        .modal-content {
+            text-align: center;
+            color: #fff;
+            max-width: 600px;
+            padding: 40px;
+        }
+        
+        h1 {
+            font-size: 56px;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradient 3s ease infinite;
+            text-shadow: 0 0 50px rgba(0,255,255,0.5);
+            font-weight: 900;
+            letter-spacing: 4px;
+        }
+        
+        @keyframes gradient {
+            0%, 100% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(30deg); }
+        }
+        
+        .subtitle {
+            font-size: 20px;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .guide {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            font-size: 16px;
+            line-height: 2;
+        }
+        
+        .start-btn {
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            border: none;
+            color: #fff;
+            padding: 20px 60px;
+            font-size: 28px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 30px;
+            box-shadow: 0 0 30px rgba(0,255,255,0.5);
+            transition: transform 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 30px rgba(0,255,255,0.5); }
+            50% { box-shadow: 0 0 50px rgba(0,255,255,0.8); }
+        }
+        
+        .start-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .final-score {
+            font-size: 72px;
+            color: #ffd700;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(255,215,0,0.8);
+        }
+        
+        .slow-mo-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 64px;
+            color: #0ff;
+            font-weight: bold;
+            text-shadow: 0 0 50px rgba(0,255,255,0.8);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 50;
+        }
+        
+        .slow-mo-text.show {
+            animation: slowMoAnim 1s ease-out;
+        }
+        
+        @keyframes slowMoAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        /* 音频提示 */
+        .audio-hint {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #0ff;
+            font-size: 12px;
+            opacity: 0.7;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid rgba(0,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="rotate-hint" id="rotateHint">
+        <div class="rotate-icon">📱</div>
+        <div>请横屏游玩</div>
+    </div>
+
+    <div id="gameContainer">
+        <canvas id="canvas"></canvas>
+        
+        <div class="ui-layer">
+            <div class="score-board">
+                <div class="score-main" id="score">0</div>
+            </div>
+            
+            <div class="combo-display" id="comboDisplay">
+                <span id="comboCount">0</span> 连击!
+            </div>
+            
+            <div class="lives" id="lives">❤️❤️❤️</div>
+            
+            <div class="energy-bar">
+                <div class="energy-fill" id="energyFill"></div>
+            </div>
+            <div class="skill-hint">满能量双击释放必杀技</div>
+            <div class="audio-hint">🔊 已开启赛博音效</div>
+            
+            <div class="slow-mo-text" id="slowMoText">时间减缓!</div>
+        </div>
+        
+        <div class="modal" id="startModal">
+            <div class="modal-content">
+                <h1>光剑斩年兽</h1>
+                <div class="subtitle">滑动屏幕挥舞光剑，斩断年兽迎接新年!<br>🎧 建议开启音量体验</div>
+                
+                <div class="guide">
+                    <div>🧧 切红包 +50分 💰</div>
+                    <div>🦊 切年兽 +20分 ⚔️</div>
+                    <div>💣 切炸弹 -1生命 💥</div>
+                    <div>⭐ 切星星触发慢动作 ⏱️</div>
+                </div>
+                
+                <button class="start-btn" onclick="game.start()">开始游戏</button>
+            </div>
+        </div>
+        
+        <div class="modal hidden" id="gameOverModal">
+            <div class="modal-content">
+                <h1>战斗结束</h1>
+                <div class="final-score" id="finalScore">0</div>
+                <p>最高连击: <span id="maxCombo" style="color: #0ff; font-weight: bold;">0</span></p>
+                <button class="start-btn" onclick="game.restart()">再次挑战</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// 音频管理器
+class AudioManager {
+    constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.bgmOscillators = [];
+        this.bgmGain = null;
+    }
+    
+    init() {
+        // 必须在用户交互后初始化
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.enabled = true;
+        this.startBGM();
+    }
+    
+    // 赛博朋克风格背景音乐
+    startBGM() {
+        if(!this.enabled) return;
+        
+        // 低音鼓点
+        this.playBeat();
+        // 合成器旋律
+        this.playSynthLoop();
+    }
+    
+    playBeat() {
+        const playKick = () => {
+            if(!this.enabled || this.ctx.state === 'suspended') return;
+            
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            
+            osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+            
+            gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+            
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.5);
+            
+            setTimeout(playKick, 1000); // 每分钟60拍
+        };
+        playKick();
+    }
+    
+    playSynthLoop() {
+        const playNote = (freq, time, duration) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+            
+            osc.type = 'sawtooth';
+            osc.frequency.value = freq;
+            
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(2000, this.ctx.currentTime + time);
+            filter.frequency.exponentialRampToValueAtTime(500, this.ctx.currentTime + time + duration);
+            
+            gain.gain.setValueAtTime(0.1, this.ctx.currentTime + time);
+            gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + time + duration);
+            
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            
+            osc.start(this.ctx.currentTime + time);
+            osc.stop(this.ctx.currentTime + time + duration);
+        };
+        
+        const loop = () => {
+            if(!this.enabled) return;
+            const now = this.ctx.currentTime;
+            
+            // 赛博朋克和弦进行
+            playNote(65.41, 0, 0.4); // C2
+            playNote(98.00, 0.5, 0.4); // G2
+            playNote(130.81, 1.0, 0.4); // C3
+            playNote(77.78, 1.5, 0.4); // D#2
+            
+            setTimeout(loop, 2000);
+        };
+        loop();
+    }
+    
+    // 切割音效（高频短促）
+    playSlice() {
+        if(!this.enabled) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(2000, this.ctx.currentTime + 0.1);
+        
+        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+        
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.1);
+    }
+    
+    // 得分音效（悦耳上升）
+    playScore() {
+        if(!this.enabled) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(600, this.ctx.currentTime + 0.1);
+        osc.frequency.linearRampToValueAtTime(800, this.ctx.currentTime + 0.2);
+        
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.2);
+        
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.2);
+    }
+    
+    // 爆炸音效（噪声）
+    playExplosion() {
+        if(!this.enabled) return;
+        const bufferSize = this.ctx.sampleRate * 0.2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+        
+        for(let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+        }
+        
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+        
+        // 低通滤波让爆炸更闷
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1000;
+        
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        noise.start();
+    }
+    
+    // 炸弹警告（低音轰鸣）
+    playBomb() {
+        if(!this.enabled) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(100, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(50, this.ctx.currentTime + 0.3);
+        
+        gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.3);
+        
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.3);
+    }
+    
+    // 慢动作音效（时间扭曲）
+    playSlowMo() {
+        if(!this.enabled) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, this.ctx.currentTime + 1);
+        
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 1);
+        
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 1);
+    }
+    
+    // 必杀技音效
+    playSpecial() {
+        if(!this.enabled) return;
+        // 上升扫频
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(2000, this.ctx.currentTime + 0.5);
+        
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.5);
+        
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.5);
+    }
+    
+    pause() {
+        if(this.ctx) this.ctx.suspend();
+    }
+    
+    resume() {
+        if(this.ctx) this.ctx.resume();
+    }
+}
+
+class Game {
+    constructor() {
+        this.state = 'start';
+        this.score = 0;
+        this.lives = 3;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.energy = 0;
+        this.timeScale = 1;
+        this.timeScaleTimer = 0;
+        
+        this.items = [];
+        this.particles = [];
+        this.floatingTexts = [];
+        this.blades = [];
+        
+        this.lastMousePos = null;
+        this.isDragging = false;
+        this.audio = new AudioManager();
+        
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.setupInput();
+        this.checkOrientation();
+        window.addEventListener('resize', () => this.checkOrientation());
+        window.addEventListener('orientationchange', () => this.checkOrientation());
+    }
+    
+    checkOrientation() {
+        const isLandscape = window.innerWidth > window.innerHeight;
+        document.getElementById('rotateHint').classList.toggle('show', !isLandscape && window.innerWidth < 600);
+    }
+    
+    resize() {
+        const container = document.getElementById('gameContainer');
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+    }
+    
+    setupInput() {
+        canvas.addEventListener('mousedown', (e) => {
+            this.isDragging = true;
+            this.lastMousePos = this.getPos(e);
+            this.audio.playSlice(); // 切割音效
+        });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            if(!this.isDragging) return;
+            const pos = this.getPos(e);
+            this.addBladePoint(pos);
+            this.checkSlice(pos);
+            this.lastMousePos = pos;
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            this.isDragging = false;
+            this.blades = [];
+        });
+        
+        canvas.addEventListener('mouseleave', () => {
+            this.isDragging = false;
+            this.blades = [];
+        });
+        
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            this.isDragging = true;
+            this.lastMousePos = this.getPos(e.touches[0]);
+            this.audio.playSlice();
+        }, {passive: false});
+        
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if(!this.isDragging) return;
+            const pos = this.getPos(e.touches[0]);
+            this.addBladePoint(pos);
+            this.checkSlice(pos);
+            this.lastMousePos = pos;
+        }, {passive: false});
+        
+        canvas.addEventListener('touchend', () => {
+            this.isDragging = false;
+            this.blades = [];
+        });
+        
+        canvas.addEventListener('dblclick', () => this.useSpecial());
+    }
+    
+    getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top
+        };
+    }
+    
+    addBladePoint(pos) {
+        this.blades.push({
+            x: pos.x,
+            y: pos.y,
+            life: 1.0,
+            timestamp: Date.now()
+        });
+        
+        if(this.blades.length > 20) {
+            this.blades.shift();
+        }
+    }
+    
+    checkSlice(pos) {
+        if(!this.lastMousePos) return;
+        
+        for(let i = this.items.length - 1; i >= 0; i--) {
+            const item = this.items[i];
+            const dist = this.distanceToLine(item.x, item.y, this.lastMousePos.x, this.lastMousePos.y, pos.x, pos.y);
+            
+            if(dist < item.size && !item.sliced) {
+                this.sliceItem(item, i);
+            }
+        }
+    }
+    
+    distanceToLine(px, py, x1, y1, x2, y2) {
+        const A = px - x1, B = py - y1, C = x2 - x1, D = y2 - y1;
+        const dot = A * C + B * D;
+        const len_sq = C * C + D * D;
+        let param = len_sq !== 0 ? dot / len_sq : -1;
+        
+        let xx, yy;
+        if(param < 0) { xx = x1; yy = y1; }
+        else if(param > 1) { xx = x2; yy = y2; }
+        else { xx = x1 + param * C; yy = y1 + param * D; }
+        
+        return Math.hypot(px - xx, py - yy);
+    }
+    
+    sliceItem(item, index) {
+        item.sliced = true;
+        this.createExplosion(item.x, item.y, item.color, 15);
+        
+        switch(item.type) {
+            case 'redpacket':
+                this.addScore(50, item.x, item.y);
+                this.addEnergy(10);
+                this.combo++;
+                this.showCombo();
+                this.audio.playScore(); // 得分音效
+                break;
+            case 'enemy':
+                this.addScore(20, item.x, item.y);
+                this.combo++;
+                this.showCombo();
+                this.audio.playScore();
+                break;
+            case 'bomb':
+                this.lives--;
+                this.shakeScreen(20);
+                this.combo = 0;
+                this.updateLives();
+                this.createExplosion(item.x, item.y, '#ff0000', 30);
+                this.audio.playBomb(); // 炸弹音效
+                if(this.lives <= 0) this.gameOver();
+                break;
+            case 'star':
+                this.timeScale = 0.3;
+                this.timeScaleTimer = 120;
+                this.showSlowMo();
+                this.addScore(100, item.x, item.y);
+                this.audio.playSlowMo(); // 慢动作音效
+                break;
+        }
+        
+        // 切割音效（每个都播）
+        this.audio.playSlice();
+        
+        if(item.type !== 'bomb') {
+            this.items.splice(index, 1);
+            this.particles.push({
+                x: item.x, y: item.y,
+                vx: -3, vy: -5,
+                life: 30, emoji: item.emoji,
+                rotation: -0.2,
+                sliced: true
+            });
+            this.particles.push({
+                x: item.x, y: item.y,
+                vx: 3, vy: -5,
+                life: 30, emoji: item.emoji,
+                rotation: 0.2,
+                sliced: true
+            });
+        } else {
+            this.items.splice(index, 1);
+        }
+    }
+    
+    addScore(points, x, y) {
+        this.score += points * (1 + Math.floor(this.combo / 10) * 0.5);
+        document.getElementById('score').textContent = Math.floor(this.score);
+        
+        this.floatingTexts.push({
+            x, y,
+            text: '+' + points,
+            life: 1,
+            vy: -2
+        });
+    }
+    
+    addEnergy(amount) {
+        this.energy = Math.min(100, this.energy + amount);
+        document.getElementById('energyFill').style.width = this.energy + '%';
+    }
+    
+    showCombo() {
+        const display = document.getElementById('comboDisplay');
+        const count = document.getElementById('comboCount');
+        
+        if(this.combo > 1) {
+            count.textContent = this.combo;
+            display.classList.remove('show');
+            void display.offsetWidth;
+            display.classList.add('show');
+            
+            if(this.combo > this.maxCombo) {
+                this.maxCombo = this.combo;
+            }
+        }
+        
+        clearTimeout(this.comboTimer);
+        this.comboTimer = setTimeout(() => {
+            this.combo = 0;
+        }, 2000);
+    }
+    
+    showSlowMo() {
+        const text = document.getElementById('slowMoText');
+        text.classList.remove('show');
+        void text.offsetWidth;
+        text.classList.add('show');
+    }
+    
+    useSpecial() {
+        if(this.energy >= 100) {
+            this.energy = 0;
+            document.getElementById('energyFill').style.width = '0%';
+            
+            this.audio.playSpecial(); // 必杀技音效
+            
+            this.items.forEach(item => {
+                if(item.type !== 'bomb') {
+                    this.createExplosion(item.x, item.y, item.color, 10);
+                    this.addScore(30, item.x, item.y);
+                    this.audio.playScore();
+                }
+            });
+            this.items = this.items.filter(item => item.type === 'bomb');
+            
+            this.flashScreen();
+        }
+    }
+    
+    shakeScreen(intensity) {
+        const container = document.getElementById('gameContainer');
+        container.style.transform = `translate(${Math.random()*intensity-intensity/2}px, ${Math.random()*intensity-intensity/2}px)`;
+        setTimeout(() => {
+            container.style.transform = '';
+        }, 300);
+    }
+    
+    flashScreen() {
+        const flash = document.createElement('div');
+        flash.style.position = 'fixed';
+        flash.style.top = 0; flash.style.left = 0;
+        flash.style.width = '100%'; flash.style.height = '100%';
+        flash.style.background = 'rgba(0,255,255,0.5)';
+        flash.style.zIndex = 99;
+        flash.style.pointerEvents = 'none';
+        document.body.appendChild(flash);
+        setTimeout(() => flash.remove(), 100);
+    }
+    
+    createExplosion(x, y, color, count) {
+        for(let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 8 + 2;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                life: 1,
+                color: color,
+                size: Math.random() * 4 + 2
+            });
+        }
+        // 爆炸音效
+        this.audio.playExplosion();
+    }
+    
+    spawnItem() {
+        const types = [
+            { type: 'redpacket', emoji: '🧧', color: '#ff0000', size: 35, weight: 30 },
+            { type: 'enemy', emoji: '🦊', color: '#ff6600', size: 40, weight: 40 },
+            { type: 'enemy', emoji: '🐺', color: '#8844ff', size: 38, weight: 30 },
+            { type: 'bomb', emoji: '💣', color: '#333333', size: 35, weight: 15 },
+            { type: 'star', emoji: '⭐', color: '#ffff00', size: 30, weight: 5 }
+        ];
+        
+        const total = types.reduce((sum, t) => sum + t.weight, 0);
+        let random = Math.random() * total;
+        let selected = types[0];
+        for(let t of types) {
+            if(random < t.weight) {
+                selected = t;
+                break;
+            }
+            random -= t.weight;
+        }
+        
+        const side = Math.floor(Math.random() * 4);
+        let x, y, vx, vy;
+        
+        switch(side) {
+            case 0: x = Math.random() * canvas.width; y = -50; vx = (Math.random() - 0.5) * 4; vy = 3 + Math.random() * 2; break;
+            case 1: x = canvas.width + 50; y = Math.random() * canvas.height; vx = -(3 + Math.random() * 2); vy = (Math.random() - 0.5) * 4; break;
+            case 2: x = Math.random() * canvas.width; y = canvas.height + 50; vx = (Math.random() - 0.5) * 4; vy = -(3 + Math.random() * 2); break;
+            case 3: x = -50; y = Math.random() * canvas.height; vx = 3 + Math.random() * 2; vy = (Math.random() - 0.5) * 4; break;
+        }
+        
+        this.items.push({
+            x, y, vx, vy,
+            ...selected,
+            rotation: Math.random() * Math.PI * 2,
+            rotationSpeed: (Math.random() - 0.5) * 0.1,
+            sliced: false
+        });
+    }
+    
+    start() {
+        // 初始化音频（需要用户点击）
+        this.audio.init();
+        
+        document.getElementById('startModal').classList.add('hidden');
+        this.state = 'playing';
+        this.score = 0;
+        this.lives = 3;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.energy = 0;
+        this.items = [];
+        this.particles = [];
+        this.floatingTexts = [];
+        this.blades = [];
+        this.timeScale = 1;
+        
+        document.getElementById('score').textContent = '0';
+        document.getElementById('energyFill').style.width = '0%';
+        this.updateLives();
+        
+        this.loop();
+    }
+    
+    restart() {
+        document.getElementById('gameOverModal').classList.add('hidden');
+        this.audio.resume();
+        this.start();
+    }
+    
+    gameOver() {
+        this.state = 'gameover';
+        this.audio.pause();
+        document.getElementById('finalScore').textContent = Math.floor(this.score);
+        document.getElementById('maxCombo').textContent = this.maxCombo;
+        document.getElementById('gameOverModal').classList.remove('hidden');
+    }
+    
+    updateLives() {
+        document.getElementById('lives').textContent = '❤️'.repeat(this.lives) + '🤍'.repeat(3 - this.lives);
+    }
+    
+    loop() {
+        if(this.state !== 'playing') return;
+        
+        const dt = this.timeScale;
+        if(this.timeScaleTimer > 0) {
+            this.timeScaleTimer--;
+            if(this.timeScaleTimer <= 0) {
+                this.timeScale = 1;
+            }
+        }
+        
+        if(Math.random() < 0.03 * dt) {
+            this.spawnItem();
+        }
+        
+        for(let i = this.items.length - 1; i >= 0; i--) {
+            const item = this.items[i];
+            item.x += item.vx * dt;
+            item.y += item.vy * dt;
+            item.rotation += item.rotationSpeed * dt;
+            
+            if(item.x < -100 || item.x > canvas.width + 100 || 
+               item.y < -100 || item.y > canvas.height + 100) {
+                this.items.splice(i, 1);
+            }
+        }
+        
+        for(let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= 0.02 * dt;
+            
+            if(p.sliced) {
+                p.vx *= 0.98;
+                p.vy += 0.2;
+            }
+            
+            if(p.life <= 0) {
+                this.particles.splice(i, 1);
+            }
+        }
+        
+        this.blades = this.blades.filter(b => {
+            b.life -= 0.1 * dt;
+            return b.life > 0;
+        });
+        
+        for(let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            const t = this.floatingTexts[i];
+            t.y += t.vy * dt;
+            t.life -= 0.02 * dt;
+            if(t.life <= 0) this.floatingTexts.splice(i, 1);
+        }
+        
+        this.draw();
+        requestAnimationFrame(() => this.loop());
+    }
+    
+    draw() {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.strokeStyle = 'rgba(255, 0, 255, 0.1)';
+        ctx.lineWidth = 1;
+        const time = Date.now() * 0.001;
+        const offset = (time * 50) % 40;
+        
+        for(let i = 0; i < canvas.width; i += 40) {
+            ctx.beginPath();
+            ctx.moveTo(i + offset * 0, 0);
+            ctx.lineTo(i + offset * 0, canvas.height);
+            ctx.stroke();
+        }
+        for(let i = 0; i < canvas.height; i += 40) {
+            ctx.beginPath();
+            ctx.moveTo(0, i + offset);
+            ctx.lineTo(canvas.width, i + offset);
+            ctx.stroke();
+        }
+        
+        if(this.blades.length > 1) {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#00ffff';
+            
+            for(let i = 0; i < this.blades.length - 1; i++) {
+                const b1 = this.blades[i];
+                const b2 = this.blades[i + 1];
+                const alpha = b1.life;
+                
+                const gradient = ctx.createLinearGradient(b1.x, b1.y, b2.x, b2.y);
+                gradient.addColorStop(0, `rgba(255, 0, 255, ${alpha * 0.5})`);
+                gradient.addColorStop(0.5, `rgba(0, 255, 255, ${alpha})`);
+                gradient.addColorStop(1, `rgba(255, 255, 255, ${alpha})`);
+                
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 8 * b1.life;
+                ctx.beginPath();
+                ctx.moveTo(b1.x, b1.y);
+                ctx.lineTo(b2.x, b2.y);
+                ctx.stroke();
+                
+                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.lineWidth = 3 * b1.life;
+                ctx.beginPath();
+                ctx.moveTo(b1.x, b1.y);
+                ctx.lineTo(b2.x, b2.y);
+                ctx.stroke();
+            }
+            
+            ctx.shadowBlur = 0;
+        }
+        
+        this.items.forEach(item => {
+            ctx.save();
+            ctx.translate(item.x, item.y);
+            ctx.rotate(item.rotation);
+            ctx.font = `${item.size}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            if(item.type === 'star') {
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#ffff00';
+            }
+            
+            ctx.fillText(item.emoji, 0, 0);
+            ctx.restore();
+        });
+        
+        this.particles.forEach(p => {
+            if(p.emoji) {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                ctx.font = '30px Arial';
+                ctx.globalAlpha = p.life;
+                
+                ctx.beginPath();
+                if(p.vx < 0) {
+                    ctx.rect(-30, -30, 30, 60);
+                } else {
+                    ctx.rect(0, -30, 30, 60);
+                }
+                ctx.clip();
+                ctx.fillText(p.emoji, 0, 0);
+                
+                ctx.restore();
+            } else {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        });
+        ctx.globalAlpha = 1;
+        
+        this.floatingTexts.forEach(t => {
+            ctx.globalAlpha = t.life;
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(t.text, t.x, t.y);
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#ff0000';
+            ctx.fillText(t.text, t.x, t.y);
+            ctx.shadowBlur = 0;
+        });
+        ctx.globalAlpha = 1;
+    }
+}
+
+const game = new Game();
+</script>
+</body>
+</html>
